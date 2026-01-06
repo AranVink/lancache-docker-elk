@@ -9,7 +9,9 @@
       "names": [
         "logs-generic-default",
         "logstash-*",
-        "ecs-logstash-*"
+        "ecs-logstash-*",
+        "squid-access-*",
+        "lancache-*"
       ],
       "privileges": [
         "write",
