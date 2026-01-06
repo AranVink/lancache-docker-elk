@@ -15,6 +15,7 @@ services:
       # see: https://www.elastic.co/docs/reference/beats/libbeat/config-file-permissions
       - --strict.perms=false
     volumes:
+      - ${CACHE_ROOT}/logs:/data/logs
       - ./extensions/filebeat/config/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro,Z
       - type: bind
         source: /var/lib/docker/containers
@@ -26,6 +27,7 @@ services:
         read_only: true
     environment:
       FILEBEAT_INTERNAL_PASSWORD: ${FILEBEAT_INTERNAL_PASSWORD:-}
+      LOGSTASH_INTERNAL_PASSWORD: ${LOGSTASH_INTERNAL_PASSWORD:-}
       BEATS_SYSTEM_PASSWORD: ${BEATS_SYSTEM_PASSWORD:-}
     networks:
       - elk
