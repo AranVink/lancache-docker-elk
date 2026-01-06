@@ -112,6 +112,7 @@ services:
         ELASTIC_VERSION: ${ELASTIC_VERSION}
     volumes:
       - ./kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml:ro,Z
+      - ./kibana/dashboards:/usr/share/kibana/dashboards
     ports:
       - 5601:5601
     environment:
@@ -120,7 +121,17 @@ services:
       - elk
     depends_on:
       - elasticsearch
-    restart: unless-stopped
+  
+  kibana-dashboard-setup:
+    image: docker.io/curlimages/curl:8.5.0
+    environment:
+      KIBANA_USER: elastic
+      KIBANA_PASSWORD: ${ELASTIC_PASSWORD}
+    depends_on:
+      - kibana
+    volumes:
+      - ./kibana:/kibana
+    entrypoint: ["/bin/sh", "/kibana/import-dashboards.sh"]
 
 networks:
   elk:
