@@ -39,6 +39,7 @@ def write_lookup(destination_path, lookup):
         ) as output_file:
             temporary_path = Path(output_file.name)
             json.dump(lookup, output_file, ensure_ascii=False, separators=(",", ":"))
+        os.chmod(temporary_path, 0o644)
         os.replace(temporary_path, destination_path)
     finally:
         if temporary_path and temporary_path.exists():
