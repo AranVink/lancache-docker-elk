@@ -21,8 +21,24 @@ docker compose -f docker-compose.yml -f extensions/filebeat/filebeat-compose.yml
 docker compose -f docker-compose.yml -f extensions/filebeat/filebeat-compose.yml up setup
 
 # Run ELK stack, this includes creating the LANCache dashboards
-docker compose -f docker-compose.yml -f extenstions/filebeat/filebeat-compose.yml up -d
+docker compose -f docker-compose.yml -f extensions/filebeat/filebeat-compose.yml up -d
 ```
+
+The setup command also downloads `pics_depot_mappings.json` from the latest
+[lancache-pics GitHub release](https://github.com/regix1/lancache-pics/releases/latest) before creating users and
+roles. To refresh the file without running ELK setup, run:
+
+```bash
+python3 setup/download_pics_mappings.py lancache-pics/pics_depot_mappings.json
+```
+
+The updater finds the latest release asset by name, validates that it contains a `depotMappings` object, and replaces the
+local file atomically. It does not pin a release tag, so it avoids using a version-specific download URL.
+
+The `pics-depot-lookup` service converts `lancache-pics/pics_depot_mappings.json` into a compact Logstash lookup and
+checks the source file for updates every five minutes. Logstash reloads the generated lookup every minute. Steam access
+events are enriched with `steam_depot_name` and `steam_depot_label`; the Steam depot tables display the app name and
+depot ID together. Existing events are not rewritten, so the labels apply as new events are ingested.
 
 ## Cleanup
 

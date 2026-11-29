@@ -38,6 +38,20 @@ services:
     network_mode: service:elasticsearch
     depends_on:
       - elasticsearch
+      pics-depot-download:
+        condition: service_completed_successfully
+
+  pics-depot-download:
+    profiles:
+      - setup
+    image: python:3.12-alpine
+    command:
+      - python
+      - /app/download_pics_mappings.py
+      - /data/pics_depot_mappings.json
+    volumes:
+      - ./setup/download_pics_mappings.py:/app/download_pics_mappings.py:ro,Z
+      - ./lancache-pics:/data:Z
 
   # The 'kibana-genkeys' service runs a one-off command which generates and
   # prints encryption keys for Kibana.
@@ -91,6 +105,7 @@ services:
     volumes:
       - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro,Z
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro,Z
+      - pics-depot-lookup:/usr/share/logstash/pics-lookup:ro,Z
     ports:
       - 5044:5044
       - 50000:50000/tcp
@@ -102,7 +117,31 @@ services:
     networks:
       - elk
     depends_on:
-      - elasticsearch
+      elasticsearch:
+        condition: service_started
+      pics-depot-lookup:
+        condition: service_healthy
+    restart: unless-stopped
+
+  pics-depot-lookup:
+    image: python:3.12-alpine
+    command:
+      - python
+      - /app/generate_depot_lookup.py
+      - /source/pics_depot_mappings.json
+      - /lookup/depot_names.json
+      - --poll-interval
+      - "300"
+    volumes:
+      - ./lancache-pics/pics_depot_mappings.json:/source/pics_depot_mappings.json:ro,Z
+      - ./logstash/scripts/generate_depot_lookup.py:/app/generate_depot_lookup.py:ro,Z
+      - pics-depot-lookup:/lookup
+    healthcheck:
+      test: ["CMD", "python", "-c", "from pathlib import Path; p = Path('/lookup/depot_names.json'); assert p.is_file() and p.stat().st_size > 0"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     restart: unless-stopped
 
   kibana:
@@ -139,3 +178,4 @@ networks:
 
 volumes:
   elasticsearch:
+  pics-depot-lookup:
